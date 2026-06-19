@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XIAO 操作パネル</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f0f2f5; }
+        button { font-size: 18px; padding: 15px 30px; margin: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        #connectBtn { background-color: #007bff; color: white; width: 80%; max-width: 300px; }
+        #onBtn { background-color: #dc3545; color: white; width: 40%; max-width: 140px; }
+        #offBtn { background-color: #6c757d; color: white; width: 40%; max-width: 140px; }
+        button:active { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <h1>XIAO nRF52840 操作パネル</h1>
+    <button id="connectBtn">Bluetooth接続</button>
+    <br><br>
+    <button id="onBtn">LED ON</button>
+    <button id="offBtn">LED OFF</button>
+
+    <script>
+        // Chromeのルールに従い、すべて「小文字」で定義します
+        const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+        const CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+        let bluetoothDevice;
+        let txCharacteristic;
+
+        document.getElementById('connectBtn').addEventListener('click', async () => {
+            try {
+                console.log('デバイスをスキャン中...');
+                // 検索フィルターで上記サービスUUIDを持つデバイスを指定
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ services: [SERVICE_UUID] }]
+                });
+
+                console.log('サーバーに接続中...');
+                const server = await bluetoothDevice.gatt.connect();
+                
+                console.log('サービスを取得中...');
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                
+                console.log('キャラクタリスティックを取得中...');
+                txCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+                
+                alert('接続成功！');
+            } catch (error) {
+                console.error('エラー:', error);
+                alert('接続失敗: ' + error);
+            }
+        });
+
+        // データを送信する関数
+        async function sendData(value) {
+            if (!txCharacteristic) {
+                alert('先に接続してください');
+                return;
+            }
+            try {
+                const encoder = new TextEncoder();
+                await txCharacteristic.writeValue(encoder.encode(value));
+                console.log('送信: ', value);
+            } catch (error) {
+                console.error('送信エラー:', error);
+            }
+        }
+
+        document.getElementById('onBtn').addEventListener('click', () => sendData('1'));
+        document.getElementById('offBtn').addEventListener('click', () => sendData('0'));
+    </script>
+</body>
+</html>
